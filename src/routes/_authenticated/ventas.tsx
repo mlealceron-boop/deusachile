@@ -130,6 +130,7 @@ function VentasPage() {
   const [filtroFechaHasta, setFiltroFechaHasta] = useState("");
   const [filtroCliente, setFiltroCliente] = useState("todos");
   const [filtroEjecutivo, setFiltroEjecutivo] = useState("todos");
+  const [filtroTipo, setFiltroTipo] = useState<"todas" | "ventas" | "muestras">("todas");
 
   // Selected sale for detail view
   const [selectedVenta, setSelectedVenta] = useState<Venta | null>(null);
@@ -400,19 +401,12 @@ function VentasPage() {
     try {
       const esMuestra = formCabecera.es_muestra;
       // Si es muestra: forzar precios y comisiones a 0
-      const itemsAjustados = formItems.map((it) => {
-        if (!esMuestra) return it;
-        return {
-          ...it,
-          precio_neto_unit: 0,
-          subtotal_neto: 0,
-          subtotal_bruto: 0,
-          comision_item: 0,
-        };
-      });
-      const totalNetoFinal = esMuestra ? 0 : totalNeto;
-      const totalBrutoFinal = esMuestra ? 0 : totalBruto;
-      const totalComisionFinal = esMuestra ? 0 : totalComision;
+      // Las muestras guardan sus valores reales (neto, IVA, comisión) para control interno;
+      // los reportes de ventas y comisiones las excluyen por es_muestra.
+      const itemsAjustados = formItems;
+      const totalNetoFinal = totalNeto;
+      const totalBrutoFinal = totalBruto;
+      const totalComisionFinal = totalComision;
 
       // 1. Insert header
       const { data: ventaData, error: ventaErr } = await supabase
@@ -421,7 +415,7 @@ function VentasPage() {
           cliente_id: formCabecera.cliente_id,
           ejecutivo_id: formCabecera.ejecutivo_id || user?.id || "",
           fecha: calendarToISO(formCabecera.fecha),
-          porcentaje_comision: esMuestra ? 0 : porcentajeComisionVigente,
+          porcentaje_comision: porcentajeComisionVigente,
           total_neto: totalNetoFinal,
           total_bruto: totalBrutoFinal,
           total_comision: totalComisionFinal,
@@ -512,7 +506,10 @@ function VentasPage() {
     const matchesCliente = filtroCliente === "todos" || v.cliente_id === filtroCliente;
     const matchesEjecutivo = filtroEjecutivo === "todos" || v.ejecutivo_id === filtroEjecutivo;
 
-    return matchesFechaDesde && matchesFechaHasta && matchesCliente && matchesEjecutivo;
+    const matchesTipo =
+      filtroTipo === "todas" || (filtroTipo === "muestras" ? v.es_muestra : !v.es_muestra);
+
+    return matchesFechaDesde && matchesFechaHasta && matchesCliente && matchesEjecutivo && matchesTipo;
   });
 
   return (
@@ -547,7 +544,7 @@ function VentasPage() {
           {/* Filters Card */}
           <Card className="border border-border">
             <CardContent className="pt-6">
-              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-5">
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Desde</Label>
                   <div className="relative">
@@ -587,6 +584,20 @@ function VentasPage() {
                           {c.nombre} {c.clinica ? `(${c.clinica})` : ""}
                         </SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">Tipo</Label>
+                  <Select value={filtroTipo} onValueChange={(v) => setFiltroTipo(v as typeof filtroTipo)}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todas">Ventas y muestras</SelectItem>
+                      <SelectItem value="ventas">Solo ventas</SelectItem>
+                      <SelectItem value="muestras">Solo muestras</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -637,7 +648,7 @@ function VentasPage() {
                   </TableHeader>
                   <TableBody>
                     {ventasFiltradas.map((v) => (
-                      <TableRow key={v.id} className="hover:bg-slate-50/50">
+                      <TableRow key={v.id} className={v.es_muestra ? "bg-amber-50 hover:bg-amber-100/70 border-l-4 border-l-amber-500" : "hover:bg-slate-50/50"}>
                         <TableCell className="font-medium">
                           {formatCalendarDate(v.fecha)}
                         </TableCell>
@@ -645,7 +656,7 @@ function VentasPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-slate-800">{v.clientes?.nombre}</span>
                             {v.es_muestra && (
-                              <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800 text-[10px]">MUESTRA</Badge>
+                              <Badge className="bg-amber-500 hover:bg-amber-500 text-white text-[10px] font-bold">Muestra</Badge>
                             )}
                           </div>
                           {v.clientes?.clinica && <div className="text-xs text-muted-foreground">{v.clientes.clinica}</div>}
@@ -827,7 +838,7 @@ function VentasPage() {
                       <div className="text-sm">
                         <div className="font-semibold text-amber-900">Marcar como Muestra (sin cargo)</div>
                         <div className="text-xs text-amber-800">
-                          Se descuenta el stock del inventario pero la venta queda con valor $0 y sin comisión.
+                          Se descuenta el stock y se registran neto, IVA y comisión para control interno.
                           No se contabiliza en reportes de ventas ni comisiones.
                         </div>
                       </div>
@@ -841,25 +852,25 @@ function VentasPage() {
             <Card className="border border-border shadow-sm">
               <CardHeader className="bg-slate-50/50">
                 <CardTitle className="text-base text-primary font-semibold">
-                  {formCabecera.es_muestra ? "Muestra sin cargo" : "Cálculo de Totales"}
+                  {formCabecera.es_muestra ? "Totales de la muestra (control interno)" : "Cálculo de Totales"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-3 text-sm">
                 <div className="flex justify-between pb-2 border-b border-slate-100">
                   <span className="text-muted-foreground">Subtotal Neto:</span>
-                  <span className="font-semibold text-slate-800">{formatCLP(formCabecera.es_muestra ? 0 : totalNeto)}</span>
+                  <span className="font-semibold text-slate-800">{formatCLP(totalNeto)}</span>
                 </div>
                 <div className="flex justify-between pb-2 border-b border-slate-100">
                   <span className="text-muted-foreground">IVA (19%):</span>
-                  <span className="font-semibold text-slate-800">{formatCLP(formCabecera.es_muestra ? 0 : totalBruto - totalNeto)}</span>
+                  <span className="font-semibold text-slate-800">{formatCLP(totalBruto - totalNeto)}</span>
                 </div>
                 <div className="flex justify-between pb-2 border-b border-slate-100 bg-slate-50 p-2 rounded">
                   <span className="text-primary font-bold">Total Bruto:</span>
-                  <span className="font-bold text-primary text-base">{formatCLP(formCabecera.es_muestra ? 0 : totalBruto)}</span>
+                  <span className="font-bold text-primary text-base">{formatCLP(totalBruto)}</span>
                 </div>
                 <div className="flex justify-between pt-2">
-                  <span className="text-secondary font-semibold">Comisión Sugerida ({formCabecera.es_muestra ? 0 : porcentajeComisionVigente}%):</span>
-                  <span className="font-bold text-secondary">{formatCLP(formCabecera.es_muestra ? 0 : totalComision)}</span>
+                  <span className="text-secondary font-semibold">Comisión Sugerida ({porcentajeComisionVigente}%):</span>
+                  <span className="font-bold text-secondary">{formatCLP(totalComision)}</span>
                 </div>
               </CardContent>
             </Card>
@@ -1023,7 +1034,7 @@ function VentasPage() {
                 <CardTitle className="text-xl text-primary font-bold flex items-center gap-2">
                   Ficha de la Venta
                   {selectedVenta.es_muestra && (
-                    <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800">MUESTRA · sin cargo</Badge>
+                    <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800">Muestra · control interno</Badge>
                   )}
                 </CardTitle>
                 <CardDescription>Resumen general y datos de facturación.</CardDescription>
