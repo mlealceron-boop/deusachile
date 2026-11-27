@@ -129,7 +129,7 @@
             "fecha_limite": {
               "type": "string",
               "format": "date-time",
-              "description": "Fecha límite ISO 8601 (opcional)."
+              "description": "Fecha límite ISO 8601; se conserva el día indicado, sin desplazarlo por zona horaria (opcional)."
             }
           },
           "required": [
