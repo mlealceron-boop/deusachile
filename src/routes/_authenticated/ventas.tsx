@@ -47,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP, parseProductoNombre, obtenerPrecioPorVolumen } from "@/lib/products";
+import { parseCantidadInput, parsePrecioInput } from "@/lib/venta-cantidad";
 import { BulkUploadDialog } from "@/components/BulkUploadDialog";
 import { descargarPlantillaVentas, importarVentas } from "@/lib/bulk-upload";
 
@@ -75,7 +76,9 @@ interface VentaItem {
   id?: string;
   producto_id: string;
   cantidad: number;
+  cantidadTexto?: string;
   precio_neto_unit: number;
+  precioTexto?: string;
   subtotal_neto: number;
   subtotal_bruto: number;
   comision_item: number;
@@ -297,7 +300,9 @@ function VentasPage() {
       {
         producto_id: primerProd.id,
         cantidad: 1,
+        cantidadTexto: "1",
         precio_neto_unit: precioNeto,
+        precioTexto: String(precioNeto),
         subtotal_neto: subNeto,
         subtotal_bruto: subBruto,
         comision_item: comision,
@@ -322,15 +327,21 @@ function VentasPage() {
         item.precio_neto_unit = obtenerPrecioPorVolumen(escalas, item.cantidad, prod.precio_referencia);
       }
     } else if (field === "cantidad") {
-      item.cantidad = Math.max(1, parseInt(value, 10) || 1);
+      // Guardar el texto tal cual se escribe: permite borrar el número para corregirlo
+      const { texto, cantidad } = parseCantidadInput(value);
+      item.cantidadTexto = texto;
+      item.cantidad = cantidad;
       // Re-evaluate scale prices based on new quantity
       const prod = productos.find(p => p.id === item.producto_id);
       if (prod) {
         const { escalas } = parseProductoNombre(prod.nombre);
-        item.precio_neto_unit = obtenerPrecioPorVolumen(escalas, item.cantidad, prod.precio_referencia);
+        item.precio_neto_unit = obtenerPrecioPorVolumen(escalas, item.cantidad || 1, prod.precio_referencia);
+        item.precioTexto = String(item.precio_neto_unit);
       }
     } else if (field === "precio_neto_unit") {
-      item.precio_neto_unit = Math.max(0, parseFloat(value) || 0);
+      const { texto, precio } = parsePrecioInput(value);
+      item.precioTexto = texto;
+      item.precio_neto_unit = precio;
     }
 
     // Recalculate totals
@@ -358,8 +369,14 @@ function VentasPage() {
       return;
     }
 
-    // 0. Validate stock level locally before pushing changes
+    // 0. Validate quantity and stock level locally before pushing changes
     for (const item of formItems) {
+      if (!(item.cantidad >= 1)) {
+        const prod = productos.find(p => p.id === item.producto_id);
+        const { nombre: cleanNombre } = prod ? parseProductoNombre(prod.nombre) : { nombre: "Producto" };
+        toast.error(`Ingresa una cantidad válida (mínimo 1) para ${cleanNombre}`);
+        return;
+      }
       const stockDisp = inventario[item.producto_id]?.stock_actual ?? 0;
       if (item.cantidad > stockDisp) {
         const prod = productos.find(p => p.id === item.producto_id);
@@ -919,8 +936,9 @@ function VentasPage() {
                             <Input
                               type="number"
                               min="1"
+                              inputMode="numeric"
                               className="h-9"
-                              value={item.cantidad}
+                              value={item.cantidadTexto ?? String(item.cantidad)}
                               onChange={(e) => handleItemChange(index, "cantidad", e.target.value)}
                             />
                           </TableCell>
@@ -929,8 +947,9 @@ function VentasPage() {
                               <span className="absolute left-2.5 top-2 text-xs text-muted-foreground">$</span>
                               <Input
                                 type="number"
+                                inputMode="decimal"
                                 className="pl-6 h-9"
-                                value={item.precio_neto_unit}
+                                value={item.precioTexto ?? String(item.precio_neto_unit)}
                                 onChange={(e) => handleItemChange(index, "precio_neto_unit", e.target.value)}
                               />
                             </div>
