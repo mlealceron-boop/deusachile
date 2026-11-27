@@ -1,6 +1,6 @@
 import { todayChile, calendarToISO, formatCalendarDate, inCalendarRange } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { 
   Plus, 
@@ -49,6 +49,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP, parseProductoNombre, obtenerPrecioPorVolumen } from "@/lib/products";
 import { parseCantidadInput, parsePrecioInput } from "@/lib/venta-cantidad";
+import { calcularTotalesVentas } from "@/lib/venta-totales";
 import { BulkUploadDialog } from "@/components/BulkUploadDialog";
 import { descargarPlantillaVentas, importarVentas } from "@/lib/bulk-upload";
 
@@ -512,6 +513,29 @@ function VentasPage() {
     return matchesFechaDesde && matchesFechaHasta && matchesCliente && matchesEjecutivo && matchesTipo;
   });
 
+  const totales = useMemo(() => calcularTotalesVentas(ventasFiltradas), [ventasFiltradas]);
+
+  const hayFiltrosActivos =
+    filtroFechaDesde !== "" ||
+    filtroFechaHasta !== "" ||
+    filtroCliente !== "todos" ||
+    filtroEjecutivo !== "todos" ||
+    filtroTipo !== "todas";
+
+  function limpiarFiltros() {
+    setFiltroFechaDesde("");
+    setFiltroFechaHasta("");
+    setFiltroCliente("todos");
+    setFiltroEjecutivo("todos");
+    setFiltroTipo("todas");
+  }
+
+  const chipsTipo: { valor: typeof filtroTipo; etiqueta: string }[] = [
+    { valor: "todas", etiqueta: "Ventas y muestras" },
+    { valor: "ventas", etiqueta: "Solo ventas" },
+    { valor: "muestras", etiqueta: "Solo muestras" },
+  ];
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {/* VISTA LISTADO DE VENTAS */}
@@ -618,6 +642,79 @@ function VentasPage() {
                     </Select>
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Banner de totales: se recalcula cada vez que se aplica un filtro */}
+          <Card className="border border-primary/20 bg-primary text-primary-foreground shadow-md">
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4 opacity-80" />
+                  <span className="text-sm font-semibold">Totales según filtro</span>
+                  <span className="rounded-full bg-primary-foreground/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
+                    {ventasFiltradas.length} {ventasFiltradas.length === 1 ? "registro" : "registros"}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={limpiarFiltros}
+                  disabled={!hayFiltrosActivos}
+                  className="h-8 px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                >
+                  <X className="mr-1.5 h-3.5 w-3.5" /> Limpiar filtros
+                </Button>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg bg-primary-foreground/10 p-3.5 ring-1 ring-inset ring-primary-foreground/15">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide opacity-80">
+                    <DollarSign className="h-3.5 w-3.5" /> Total Neto
+                  </div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatCLP(totales.neto)}</div>
+                  <div className="mt-0.5 text-[11px] opacity-70 tabular-nums">
+                    {totales.items} {totales.items === 1 ? "ítem" : "ítems"}
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-primary-foreground/10 p-3.5 ring-1 ring-inset ring-primary-foreground/15">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide opacity-80">
+                    <TrendingUp className="h-3.5 w-3.5" /> Total Bruto
+                  </div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatCLP(totales.bruto)}</div>
+                  <div className="mt-0.5 text-[11px] opacity-70 tabular-nums">
+                    {totales.ventas} {totales.ventas === 1 ? "venta" : "ventas"} · {totales.muestras} muestras
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-primary-foreground/10 p-3.5 ring-1 ring-inset ring-primary-foreground/15">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide opacity-80">
+                    <Percent className="h-3.5 w-3.5" /> Comisión ({porcentajeComisionVigente}%)
+                  </div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatCLP(totales.comision)}</div>
+                  <div className="mt-0.5 text-[11px] opacity-70 tabular-nums">Sobre el neto del periodo</div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {chipsTipo.map((chip) => (
+                  <button
+                    key={chip.valor}
+                    type="button"
+                    onClick={() => setFiltroTipo(chip.valor)}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                      filtroTipo === chip.valor
+                        ? "bg-primary-foreground text-primary"
+                        : "bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20",
+                    )}
+                  >
+                    {chip.etiqueta}
+                  </button>
+                ))}
               </div>
             </CardContent>
           </Card>
