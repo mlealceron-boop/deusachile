@@ -36,6 +36,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { actualizarUsuario, cambiarRol, crearUsuario } from "@/lib/users.functions";
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
+  head: () => ({ meta: [
+    { title: "Usuarios · DEUSA" },
+    { name: "description", content: "Administración del equipo comercial de DEUSA." },
+    { property: "og:title", content: "Usuarios · DEUSA" },
+    { property: "og:description", content: "Administración del equipo comercial de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });

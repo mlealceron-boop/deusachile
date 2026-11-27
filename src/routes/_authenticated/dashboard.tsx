@@ -1,3 +1,4 @@
+import { periodDates, calendarRange, calendarToISO, todayChile, chileDayStart, chileDayAfter, formatCalendarDate, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -42,6 +43,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP, parseProductoNombre } from "@/lib/products";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [
+    { title: "Dashboard · DEUSA" },
+    { name: "description", content: "Resumen de ventas, tareas y reuniones de DEUSA." },
+    { property: "og:title", content: "Dashboard · DEUSA" },
+    { property: "og:description", content: "Resumen de ventas, tareas y reuniones de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DashboardPage,
 });
 
@@ -118,47 +127,15 @@ function DashboardPage() {
   const [alertasStock, setAlertasStock] = useState<StockAlerta[]>([]);
 
   // Calculate Dates according to period selection
-  function getDatesRange(type: PeriodType): { from: Date; to: Date } {
-    const now = new Date();
-    let from = new Date();
-    let to = new Date();
-
-    switch (type) {
-      case "hoy":
-        from.setHours(0, 0, 0, 0);
-        to.setHours(23, 59, 59, 999);
-        break;
-      case "semana": {
-        // Monday → Sunday of current week
-        const day = from.getDay();
-        const diff = from.getDate() - day + (day === 0 ? -6 : 1);
-        from = new Date(from.getFullYear(), from.getMonth(), diff, 0, 0, 0, 0);
-        to = new Date(from);
-        to.setDate(from.getDate() + 6);
-        to.setHours(23, 59, 59, 999);
-        break;
-      }
-      case "mes":
-        // Full current month
-        from = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-        to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-        break;
-      case "ultimo_mes":
-        from = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
-        to = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-        break;
-      case "personalizado":
-        from = desde ? new Date(desde + "T00:00:00") : new Date(now.getFullYear(), now.getMonth(), 1);
-        to = hasta ? new Date(hasta + "T23:59:59") : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-        break;
-    }
-    return { from, to };
+  function getDatesRange(type: PeriodType) {
+    const dates = periodDates(type, desde, hasta);
+    return calendarRange(dates.from, dates.to);
   }
 
   async function cargarDashboard() {
     setLoading(true);
     try {
-      const { from, to } = getDatesRange(periodo);
+      const { from, until } = getDatesRange(periodo);
 
       // --- 1. FETCH SALES & ITEMS ---
       let salesQuery = supabase
@@ -166,7 +143,7 @@ function DashboardPage() {
         .select("id, fecha, total_neto, total_bruto, total_comision, ejecutivo_id, clientes:cliente_id(nombre), usuarios:ejecutivo_id(nombre)")
         .eq("es_muestra", false)
         .gte("fecha", from.toISOString())
-        .lte("fecha", to.toISOString());
+        .lt("fecha", until.toISOString());
 
       if (!isAdmin && user) {
         salesQuery = salesQuery.eq("ejecutivo_id", user.id);
@@ -231,7 +208,7 @@ function DashboardPage() {
       setChartMarcas(brandChart);
 
       // --- 3. FETCH ALERTS ---
-      const nowString = new Date().toISOString();
+      const nowString = calendarToISO(todayChile());
 
       // Tasks alert (estado != completada and limit date < now)
       let tasksQuery = supabase
@@ -247,12 +224,12 @@ function DashboardPage() {
       setAlertasTareas((taskAlerts as any) ?? []);
 
       // Weekly meetings (from Mon to Sun of current week)
-      const weekDates = getDatesRange("semana");
+      const weekDates = periodDates("semana");
       let meetingsQuery = supabase
         .from("reuniones")
         .select("id, fecha_hora, clientes:cliente_id(nombre), usuarios:ejecutivo_id(nombre), objetivo")
-        .gte("fecha_hora", weekDates.from.toISOString())
-        .lte("fecha_hora", weekDates.to.toISOString())
+        .gte("fecha_hora", chileDayStart(weekDates.from))
+        .lt("fecha_hora", chileDayAfter(weekDates.to))
         .order("fecha_hora", { ascending: true });
 
       if (!isAdmin && user) {
@@ -492,7 +469,7 @@ function DashboardPage() {
                     <div className="font-semibold text-slate-800">{t.titulo}</div>
                     <div className="text-[10px] text-red-600 font-bold mt-0.5 flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      Límite: {t.fecha_limite ? new Date(t.fecha_limite).toLocaleDateString() : "Sin fecha"}
+                      Límite: {t.fecha_limite ? formatCalendarDate(t.fecha_limite) : "Sin fecha"}
                       {isAdmin && <span className="text-slate-400 font-medium">· Asignado: {t.usuarios?.nombre}</span>}
                     </div>
                   </div>
@@ -518,7 +495,7 @@ function DashboardPage() {
                     <div className="text-[10px] text-muted-foreground mt-0.5">{r.objetivo}</div>
                     <div className="text-[10px] text-blue-700 font-bold mt-1 flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      {new Date(r.fecha_hora).toLocaleString()}
+                      {formatChileDateTime(r.fecha_hora)}
                       {isAdmin && <span className="text-slate-400 font-medium">· Ejecutivo: {r.usuarios?.nombre}</span>}
                     </div>
                   </div>
@@ -582,7 +559,7 @@ function DashboardPage() {
                   {ventas.slice(0, 10).map((v) => (
                     <TableRow key={v.id} className="hover:bg-slate-50/30">
                       <TableCell className="text-xs text-slate-500">
-                        {new Date(v.fecha).toLocaleDateString("es-ES")}
+                        {formatCalendarDate(v.fecha)}
                       </TableCell>
                       <TableCell className="font-semibold text-slate-800">
                         {v.clientes?.nombre ?? "—"}

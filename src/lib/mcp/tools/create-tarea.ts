@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { defineTool, type ToolContext } from "@lovable.dev/mcp-js";
 import { z } from "zod";
+import { calendarDate, calendarToISO } from "@/lib/dates";
 
 function supabaseForUser(ctx: ToolContext) {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -22,7 +23,7 @@ export default defineTool({
       .string()
       .datetime({ offset: true })
       .optional()
-      .describe("Fecha límite ISO 8601 (opcional)."),
+      .describe("Fecha límite ISO 8601; se conserva el día indicado, sin desplazarlo por zona horaria (opcional)."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async ({ titulo, descripcion, cliente_id, fecha_limite }, ctx) => {
@@ -36,7 +37,7 @@ export default defineTool({
         titulo,
         descripcion: descripcion ?? null,
         cliente_id: cliente_id ?? null,
-        fecha_limite: fecha_limite ?? null,
+        fecha_limite: fecha_limite ? calendarToISO(calendarDate(fecha_limite)) : null,
         ejecutivo_id: userId,
         creado_por: userId,
       })

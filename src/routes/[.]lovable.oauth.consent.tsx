@@ -20,6 +20,14 @@ const oauthClient = () =>
   (supabase.auth as unknown as { oauth: OAuthClient }).oauth;
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
+  head: () => ({ meta: [
+    { title: "Autorizar integración · DEUSA" },
+    { name: "description", content: "Autorización de integraciones comerciales de DEUSA." },
+    { property: "og:title", content: "Autorizar integración · DEUSA" },
+    { property: "og:description", content: "Autorización de integraciones comerciales de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "",

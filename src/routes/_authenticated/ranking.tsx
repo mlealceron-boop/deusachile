@@ -1,3 +1,4 @@
+import { periodDates, calendarRange } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -30,6 +31,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP } from "@/lib/products";
 
 export const Route = createFileRoute("/_authenticated/ranking")({
+  head: () => ({ meta: [
+    { title: "Ranking · DEUSA" },
+    { name: "description", content: "Resultados comerciales del equipo de DEUSA." },
+    { property: "og:title", content: "Ranking · DEUSA" },
+    { property: "og:description", content: "Resultados comerciales del equipo de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: RankingPage,
 });
 
@@ -61,43 +70,15 @@ function RankingPage() {
   const [loading, setLoading] = useState(true);
 
   // Calculate Dates according to period selection
-  function getDatesRange(type: PeriodType): { from: Date; to: Date } {
-    const now = new Date();
-    let from = new Date();
-    let to = new Date();
-
-    switch (type) {
-      case "hoy":
-        from.setHours(0, 0, 0, 0);
-        to.setHours(23, 59, 59, 999);
-        break;
-      case "semana":
-        const day = from.getDay();
-        const diff = from.getDate() - day + (day === 0 ? -6 : 1);
-        from.setDate(diff);
-        from.setHours(0, 0, 0, 0);
-        to.setHours(23, 59, 59, 999);
-        break;
-      case "mes":
-        from = new Date(now.getFullYear(), now.getMonth(), 1);
-        to.setHours(23, 59, 59, 999);
-        break;
-      case "anio":
-        from = new Date(now.getFullYear(), 0, 1);
-        to.setHours(23, 59, 59, 999);
-        break;
-      case "personalizado":
-        from = desde ? new Date(desde + "T00:00:00") : new Date(now.getFullYear(), now.getMonth(), 1);
-        to = hasta ? new Date(hasta + "T23:59:59") : new Date();
-        break;
-    }
-    return { from, to };
+  function getDatesRange(type: PeriodType) {
+    const dates = periodDates(type, desde, hasta);
+    return calendarRange(dates.from, dates.to);
   }
 
   async function cargarRanking() {
     setLoading(true);
     try {
-      const { from, to } = getDatesRange(periodo);
+      const { from, until } = getDatesRange(periodo);
 
       // 1. Fetch all active users (executives / admins)
       const { data: usersData, error: uErr } = await supabase
@@ -113,7 +94,7 @@ function RankingPage() {
         .select("total_neto, total_comision, ejecutivo_id")
         .eq("es_muestra", false)
         .gte("fecha", from.toISOString())
-        .lte("fecha", to.toISOString());
+        .lt("fecha", until.toISOString());
       
       if (sErr) throw sErr;
 

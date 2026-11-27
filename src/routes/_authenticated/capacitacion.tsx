@@ -50,6 +50,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const Route = createFileRoute("/_authenticated/capacitacion")({
+  head: () => ({ meta: [
+    { title: "Capacitación · DEUSA" },
+    { name: "description", content: "Módulos y progreso de capacitación de DEUSA." },
+    { property: "og:title", content: "Capacitación · DEUSA" },
+    { property: "og:description", content: "Módulos y progreso de capacitación de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CapacitacionPage,
 });
 

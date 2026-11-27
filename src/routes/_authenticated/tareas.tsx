@@ -1,3 +1,4 @@
+import { calendarToISO, calendarDate, formatCalendarDate, isCalendarOverdue } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -34,6 +35,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const Route = createFileRoute("/_authenticated/tareas")({
+  head: () => ({ meta: [
+    { title: "Tareas · DEUSA" },
+    { name: "description", content: "Seguimiento de tareas comerciales de DEUSA." },
+    { property: "og:title", content: "Tareas · DEUSA" },
+    { property: "og:description", content: "Seguimiento de tareas comerciales de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: TareasPage,
 });
 
@@ -135,7 +144,7 @@ function TareasPage() {
         ejecutivo_id: form.ejecutivo_id || user?.id || "",
         cliente_id: form.cliente_id === "ninguno" ? null : form.cliente_id,
         estado: form.estado,
-        fecha_limite: form.fecha_limite ? new Date(form.fecha_limite).toISOString() : null,
+        fecha_limite: form.fecha_limite ? calendarToISO(form.fecha_limite) : null,
         creado_por: user?.id || null,
       };
 
@@ -166,7 +175,7 @@ function TareasPage() {
       ejecutivo_id: t.ejecutivo_id,
       cliente_id: t.cliente_id || "ninguno",
       estado: t.estado,
-      fecha_limite: t.fecha_limite ? t.fecha_limite.split("T")[0] : "",
+      fecha_limite: t.fecha_limite ? calendarDate(t.fecha_limite) : "",
     });
     setEditOpen(true);
   }
@@ -182,7 +191,7 @@ function TareasPage() {
         ejecutivo_id: form.ejecutivo_id,
         cliente_id: form.cliente_id === "ninguno" ? null : form.cliente_id,
         estado: form.estado,
-        fecha_limite: form.fecha_limite ? new Date(form.fecha_limite).toISOString() : null,
+        fecha_limite: form.fecha_limite ? calendarToISO(form.fecha_limite) : null,
       };
 
       const { error } = await supabase.from("tareas").update(payload).eq("id", editingTarea.id);
@@ -213,7 +222,7 @@ function TareasPage() {
   // Overdue check helper
   function esTareaVencida(t: TareaRow) {
     if (t.estado === "completada" || !t.fecha_limite) return false;
-    return new Date(t.fecha_limite) < new Date();
+    return isCalendarOverdue(t.fecha_limite);
   }
 
   // Filtered List
@@ -416,7 +425,7 @@ function TareasPage() {
                       </TableCell>
                       {isAdmin && <TableCell className="text-slate-600 font-semibold">{t.usuarios?.nombre ?? "—"}</TableCell>}
                       <TableCell className={`font-semibold text-xs ${vencida ? "text-red-600" : "text-slate-600"}`}>
-                        {t.fecha_limite ? new Date(t.fecha_limite).toLocaleDateString("es-ES") : "Sin fecha"}
+                        {t.fecha_limite ? formatCalendarDate(t.fecha_limite) : "Sin fecha"}
                       </TableCell>
                       <TableCell>
                         <Select

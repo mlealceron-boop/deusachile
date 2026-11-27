@@ -1,3 +1,4 @@
+import { todayChile, calendarToISO, formatCalendarDate, inCalendarRange } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -52,6 +53,14 @@ import { BulkUploadDialog } from "@/components/BulkUploadDialog";
 import { descargarPlantillaVentas, importarVentas } from "@/lib/bulk-upload";
 
 export const Route = createFileRoute("/_authenticated/ventas")({
+  head: () => ({ meta: [
+    { title: "Ventas · DEUSA" },
+    { name: "description", content: "Registro e historial de ventas de DEUSA." },
+    { property: "og:title", content: "Ventas · DEUSA" },
+    { property: "og:description", content: "Registro e historial de ventas de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: VentasPage,
 });
 
@@ -130,7 +139,7 @@ function VentasPage() {
   const [formCabecera, setFormCabecera] = useState({
     cliente_id: "",
     ejecutivo_id: "",
-    fecha: new Date().toISOString().split("T")[0],
+    fecha: todayChile(),
     es_muestra: false,
   });
   const [formItems, setFormItems] = useState<VentaItem[]>([]);
@@ -273,7 +282,7 @@ function VentasPage() {
     setFormCabecera({
       cliente_id: filteredClients[0]?.id || "",
       ejecutivo_id: isAdmin ? (ejecutivos[0]?.id || "") : (user?.id || ""),
-      fecha: new Date().toISOString().split("T")[0],
+      fecha: todayChile(),
       es_muestra: false,
     });
     setFormItems([]);
@@ -411,7 +420,7 @@ function VentasPage() {
         .insert({
           cliente_id: formCabecera.cliente_id,
           ejecutivo_id: formCabecera.ejecutivo_id || user?.id || "",
-          fecha: new Date(formCabecera.fecha).toISOString(),
+          fecha: calendarToISO(formCabecera.fecha),
           porcentaje_comision: esMuestra ? 0 : porcentajeComisionVigente,
           total_neto: totalNetoFinal,
           total_bruto: totalBrutoFinal,
@@ -498,8 +507,8 @@ function VentasPage() {
 
   // --- FILTROS Y BÚSQUEDA ---
   const ventasFiltradas = ventas.filter((v) => {
-    const matchesFechaDesde = !filtroFechaDesde || new Date(v.fecha) >= new Date(filtroFechaDesde);
-    const matchesFechaHasta = !filtroFechaHasta || new Date(v.fecha) <= new Date(filtroFechaHasta + "T23:59:59");
+    const matchesFechaDesde = inCalendarRange(v.fecha, filtroFechaDesde, "");
+    const matchesFechaHasta = inCalendarRange(v.fecha, "", filtroFechaHasta);
     const matchesCliente = filtroCliente === "todos" || v.cliente_id === filtroCliente;
     const matchesEjecutivo = filtroEjecutivo === "todos" || v.ejecutivo_id === filtroEjecutivo;
 
@@ -630,7 +639,7 @@ function VentasPage() {
                     {ventasFiltradas.map((v) => (
                       <TableRow key={v.id} className="hover:bg-slate-50/50">
                         <TableCell className="font-medium">
-                          {new Date(v.fecha).toLocaleDateString("es-ES")}
+                          {formatCalendarDate(v.fecha)}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1032,7 +1041,7 @@ function VentasPage() {
                   </div>
                   <div>
                     <Label className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">Fecha de Registro</Label>
-                    <div className="font-semibold text-slate-800">{new Date(selectedVenta.fecha).toLocaleDateString("es-ES")}</div>
+                    <div className="font-semibold text-slate-800">{formatCalendarDate(selectedVenta.fecha)}</div>
                   </div>
                   <div>
                     <Label className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">Porcentaje Comisión</Label>

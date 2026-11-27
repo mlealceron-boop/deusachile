@@ -38,6 +38,14 @@ import { BulkUploadDialog } from "@/components/BulkUploadDialog";
 import { descargarPlantillaClientes, importarClientes } from "@/lib/bulk-upload";
 
 export const Route = createFileRoute("/_authenticated/clientes/")({
+  head: () => ({ meta: [
+    { title: "Clientes · DEUSA" },
+    { name: "description", content: "Gestión de la cartera de clientes de DEUSA." },
+    { property: "og:title", content: "Clientes · DEUSA" },
+    { property: "og:description", content: "Gestión de la cartera de clientes de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ClientesPage,
 });
 

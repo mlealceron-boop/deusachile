@@ -41,6 +41,14 @@ import {
 } from "@/lib/products";
 
 export const Route = createFileRoute("/_authenticated/catalogo")({
+  head: () => ({ meta: [
+    { title: "Catálogo · DEUSA" },
+    { name: "description", content: "Catálogo de productos comerciales de DEUSA." },
+    { property: "og:title", content: "Catálogo · DEUSA" },
+    { property: "og:description", content: "Catálogo de productos comerciales de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CatalogoPage,
 });
 

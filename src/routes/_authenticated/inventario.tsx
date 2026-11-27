@@ -1,3 +1,4 @@
+import { inChileRange, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -48,6 +49,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP, parseProductoNombre } from "@/lib/products";
 
 export const Route = createFileRoute("/_authenticated/inventario")({
+  head: () => ({ meta: [
+    { title: "Inventario · DEUSA" },
+    { name: "description", content: "Existencias y movimientos de productos de DEUSA." },
+    { property: "og:title", content: "Inventario · DEUSA" },
+    { property: "og:description", content: "Existencias y movimientos de productos de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: InventarioPage,
 });
 
@@ -305,8 +314,8 @@ function InventarioPage() {
     const matchesProd = historialProdFilter === "todos" || m.producto_id === historialProdFilter;
     const matchesTipo = historialTipoFilter === "todos" || m.tipo === historialTipoFilter;
 
-    const matchesDesde = !historialDesde || new Date(m.fecha) >= new Date(historialDesde);
-    const matchesHasta = !historialHasta || new Date(m.fecha) <= new Date(historialHasta + "T23:59:59");
+    const matchesDesde = inChileRange(m.fecha, historialDesde, "");
+    const matchesHasta = inChileRange(m.fecha, "", historialHasta);
 
     return matchesProd && matchesTipo && matchesDesde && matchesHasta;
   });
@@ -553,7 +562,7 @@ function InventarioPage() {
                         return (
                           <TableRow key={mov.id} className="hover:bg-slate-50/50">
                             <TableCell className="text-xs text-slate-500">
-                              {new Date(mov.fecha).toLocaleString("es-ES")}
+                              {formatChileDateTime(mov.fecha)}
                             </TableCell>
                             <TableCell className="font-semibold text-slate-800">{cleanNombre}</TableCell>
                             <TableCell>

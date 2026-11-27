@@ -1,3 +1,4 @@
+import { todayChile, monthDates, calendarRange, formatCalendarDate } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -37,6 +38,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP } from "@/lib/products";
 
 export const Route = createFileRoute("/_authenticated/comisiones")({
+  head: () => ({ meta: [
+    { title: "Comisiones · DEUSA" },
+    { name: "description", content: "Liquidaciones y comisiones de ventas de DEUSA." },
+    { property: "og:title", content: "Comisiones · DEUSA" },
+    { property: "og:description", content: "Liquidaciones y comisiones de ventas de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ComisionesPage,
 });
 
@@ -70,12 +79,8 @@ function ComisionesPage() {
   const [nuevoPorcentaje, setNuevoPorcentaje] = useState("");
 
   // Filters
-  const [filtroMes, setFiltroMes] = useState(() => {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `${now.getFullYear()}-${month}`;
-  });
-  
+  const [filtroMes, setFiltroMes] = useState(() => todayChile().slice(0, 7));
+
   const [filtroDesde, setFiltroDesde] = useState("");
   const [filtroHasta, setFiltroHasta] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"mes" | "rango">("mes");
@@ -100,27 +105,20 @@ function ComisionesPage() {
       }
 
       // Determine date filters
-      let fromStr = "";
-      let toStr = "";
-
-      if (filtroTipo === "mes") {
-        const [year, month] = filtroMes.split("-");
-        fromStr = `${year}-${month}-01T00:00:00Z`;
-        // Last day of month
-        const lastDay = new Date(Number(year), Number(month), 0).getDate();
-        toStr = `${year}-${month}-${String(lastDay).padStart(2, "0")}T23:59:59Z`;
-      } else {
-        fromStr = filtroDesde ? `${filtroDesde}T00:00:00Z` : new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-        toStr = filtroHasta ? `${filtroHasta}T23:59:59Z` : new Date().toISOString();
-      }
+      const month = monthDates(filtroMes);
+      const dates = filtroTipo === "mes" ? month : {
+        from: filtroDesde || monthDates(todayChile().slice(0, 7)).from,
+        to: filtroHasta || todayChile(),
+      };
+      const range = calendarRange(dates.from, dates.to);
 
       // 2. Fetch sales
       let salesQuery = supabase
         .from("ventas")
         .select("id, fecha, total_neto, total_comision, porcentaje_comision, ejecutivo_id, clientes:cliente_id(nombre), usuarios:ejecutivo_id(nombre)")
         .eq("es_muestra", false)
-        .gte("fecha", fromStr)
-        .lte("fecha", toStr)
+        .gte("fecha", range.from.toISOString())
+        .lt("fecha", range.until.toISOString())
         .order("fecha", { ascending: false });
 
       if (!isAdmin && user) {
@@ -441,7 +439,7 @@ function ComisionesPage() {
                     {ventas.map((v) => (
                       <TableRow key={v.id} className="hover:bg-slate-50/50">
                         <TableCell className="text-xs text-slate-500">
-                          {new Date(v.fecha).toLocaleDateString("es-ES")}
+                          {formatCalendarDate(v.fecha)}
                         </TableCell>
                         <TableCell className="font-semibold text-slate-800">{v.clientes?.nombre ?? "—"}</TableCell>
                         <TableCell className="text-center font-medium text-slate-500">{v.porcentaje_comision}%</TableCell>

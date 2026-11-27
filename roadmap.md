@@ -1,5 +1,10 @@
 # Selected security fixes
 
+# Date consistency
+- [x] Correct calendar dates in sales, tasks, agent task creation and Excel imports without modifying historical records.
+- [x] Align reporting periods and timestamp displays/filters with Chile time.
+- [x] Run regression tests and verify authenticated screens.
+
 - [x] Enable known-leaked password protection.
 - [x] Restrict the four selected read policies to assigned staff roles.
 - [x] Verify the access rules and update only the five selected findings.

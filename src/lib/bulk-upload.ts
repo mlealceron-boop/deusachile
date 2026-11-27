@@ -1,3 +1,5 @@
+import { importCalendarDate } from "@/lib/dates";
+import { excelCalendarDate } from "@/lib/excel-calendar";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -42,10 +44,18 @@ export function downloadTemplate(opts: {
 // ---------------- Excel → rows ----------------
 export async function parseExcel(file: File): Promise<Record<string, unknown>[]> {
   const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array", cellDates: true });
+  const wb = XLSX.read(buf, { type: "array", cellDates: false });
   const first = wb.SheetNames[0];
   const ws = wb.Sheets[first];
-  return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
+  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: null, raw: true });
+  return rows.map((row) => {
+    if (typeof row["fecha"] !== "number") return row;
+    try {
+      return { ...row, fecha: excelCalendarDate(row["fecha"], Boolean(wb.Workbook?.WBProps?.date1904)) };
+    } catch {
+      return { ...row, fecha: "Fecha Excel inválida" };
+    }
+  });
 }
 
 const norm = (v: unknown) =>
@@ -216,7 +226,7 @@ export function descargarPlantillaVentas() {
       "Columnas obligatorias: venta_ref, cliente_rut_o_nombre, ejecutivo_email, producto_nombre, cantidad, precio_neto_unit.",
       "cliente_rut_o_nombre: RUT exacto del cliente, o su nombre completo (case-insensitive).",
       "ejecutivo_email: email de un usuario existente.",
-      "fecha: formato YYYY-MM-DD. Si se omite, se usa la fecha actual.",
+      "fecha: formato YYYY-MM-DD o DD/MM/YYYY (día de la venta, sin cambio de zona horaria). Si se omite, se usa la fecha actual de Chile.",
       "porcentaje_comision: numérico (ej: 10 = 10%). Se toma el de la primera fila de cada venta_ref. Si se omite, usa la configuración global.",
       "producto_nombre: nombre exacto del producto (case-insensitive).",
       "Los totales (neto/bruto/comisión) se calculan automáticamente al importar.",
@@ -302,13 +312,12 @@ export async function importarVentas(
       return;
     }
 
-    let fecha = norm(r.fecha);
-    if (r.fecha instanceof Date) fecha = r.fecha.toISOString();
-    else if (fecha) {
-      const d = new Date(fecha);
-      fecha = isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-    } else {
-      fecha = new Date().toISOString();
+    let fecha: string;
+    try {
+      fecha = importCalendarDate(r.fecha);
+    } catch {
+      errors.push({ row: rowNum, message: "Fecha inválida: usa YYYY-MM-DD o DD/MM/YYYY" });
+      return;
     }
 
     let g = groups.get(ref);

@@ -1,3 +1,4 @@
+import { chileDateTimeToISO, inChileRange, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -35,6 +36,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const Route = createFileRoute("/_authenticated/reuniones")({
+  head: () => ({ meta: [
+    { title: "Reuniones · DEUSA" },
+    { name: "description", content: "Agenda y resultados de reuniones de DEUSA." },
+    { property: "og:title", content: "Reuniones · DEUSA" },
+    { property: "og:description", content: "Agenda y resultados de reuniones de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ReunionesPage,
 });
 
@@ -150,7 +159,7 @@ function ReunionesPage() {
       const payload = {
         cliente_id: form.cliente_id,
         ejecutivo_id: form.ejecutivo_id || user?.id || "",
-        fecha_hora: new Date(form.fecha_hora).toISOString(),
+        fecha_hora: chileDateTimeToISO(form.fecha_hora),
         objetivo: form.objetivo.trim(),
         estado: "agendada" as EstadoReunion,
       };
@@ -214,8 +223,8 @@ function ReunionesPage() {
     const matchesEstado = filtroEstado === "todos" || r.estado === filtroEstado;
     const matchesEjecutivo = filtroEjecutivo === "todos" || r.ejecutivo_id === filtroEjecutivo;
 
-    const matchesFechaDesde = !filtroFechaDesde || new Date(r.fecha_hora) >= new Date(filtroFechaDesde);
-    const matchesFechaHasta = !filtroFechaHasta || new Date(r.fecha_hora) <= new Date(filtroFechaHasta + "T23:59:59");
+    const matchesFechaDesde = inChileRange(r.fecha_hora, filtroFechaDesde, "");
+    const matchesFechaHasta = inChileRange(r.fecha_hora, "", filtroFechaHasta);
 
     return matchesBusqueda && matchesEstado && matchesEjecutivo && matchesFechaDesde && matchesFechaHasta;
   });
@@ -381,7 +390,7 @@ function ReunionesPage() {
                 {reunionesFiltradas.map((r) => (
                   <TableRow key={r.id} className="hover:bg-slate-50/50">
                     <TableCell className="font-semibold text-xs text-slate-800">
-                      {new Date(r.fecha_hora).toLocaleString("es-ES")}
+                      {formatChileDateTime(r.fecha_hora)}
                     </TableCell>
                     <TableCell>
                       <div className="font-semibold text-slate-800">{r.clientes?.nombre}</div>

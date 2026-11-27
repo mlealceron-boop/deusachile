@@ -1,3 +1,4 @@
+import { chileDayStart, chileDayAfter, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,9 +28,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Search, Eye, Filter, Calendar, RefreshCw } from "lucide-react";
-import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/auditoria")({
+  head: () => ({ meta: [
+    { title: "Auditoría · DEUSA" },
+    { name: "description", content: "Historial de actividad comercial de DEUSA." },
+    { property: "og:title", content: "Auditoría · DEUSA" },
+    { property: "og:description", content: "Historial de actividad comercial de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
@@ -123,13 +131,10 @@ function AuditoriaPage() {
         query = query.eq("usuario_id", selectedUsuario);
       }
       if (fechaInicio) {
-        query = query.gte("fecha", new Date(fechaInicio).toISOString());
+        query = query.gte("fecha", chileDayStart(fechaInicio));
       }
       if (fechaFin) {
-        // Add 23:59:59 to include the whole end day
-        const endOfDay = new Date(fechaFin);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("fecha", endOfDay.toISOString());
+        query = query.lt("fecha", chileDayAfter(fechaFin));
       }
 
       // Order by fecha descending
@@ -311,7 +316,7 @@ function AuditoriaPage() {
                   {logs.map((log) => (
                     <TableRow key={log.id} className="hover:bg-slate-50/50">
                       <TableCell className="text-xs font-mono text-slate-600">
-                        {format(new Date(log.fecha), "dd/MM/yyyy HH:mm:ss")}
+                        {formatChileDateTime(log.fecha)}
                       </TableCell>
                       <TableCell className="text-sm font-medium text-slate-800">
                         {log.usuarios ? (
@@ -395,7 +400,7 @@ function AuditoriaPage() {
               <div className="grid grid-cols-2 gap-4 text-sm border-b pb-4">
                 <div>
                   <span className="font-semibold text-muted-foreground block text-xs uppercase">Fecha</span>
-                  <span>{format(new Date(selectedLog.fecha), "dd/MM/yyyy HH:mm:ss")}</span>
+                  <span>{formatChileDateTime(selectedLog.fecha)}</span>
                 </div>
                 <div>
                   <span className="font-semibold text-muted-foreground block text-xs uppercase">Acción</span>

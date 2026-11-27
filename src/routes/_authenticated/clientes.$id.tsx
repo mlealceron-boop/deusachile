@@ -1,3 +1,4 @@
+import { formatChileDateTime } from "@/lib/dates";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +20,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
+  head: () => ({ meta: [
+    { title: "Ficha de cliente · DEUSA" },
+    { name: "description", content: "Datos e interacciones del cliente de DEUSA." },
+    { property: "og:title", content: "Ficha de cliente · DEUSA" },
+    { property: "og:description", content: "Datos e interacciones del cliente de DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ClienteDetalle,
 });
 
@@ -360,7 +369,7 @@ function ClienteDetalle() {
                         <User className="h-3 w-3" /> {i.usuarios?.nombre ?? "Usuario"}
                       </span>
                       <span className="flex items-center gap-1 font-medium">
-                        <Calendar className="h-3 w-3" /> {new Date(i.fecha).toLocaleString("es-ES")}
+                        <Calendar className="h-3 w-3" /> {formatChileDateTime(i.fecha)}
                       </span>
                     </div>
                     <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{i.nota}</p>
