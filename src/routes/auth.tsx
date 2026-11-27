@@ -18,9 +18,8 @@ function isSafeNext(value: unknown): value is string {
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>) => ({
-    next: isSafeNext(s.next) ? s.next : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { next?: string } =>
+    isSafeNext(s.next) ? { next: s.next } : {},
   beforeLoad: async ({ search }) => {
     const { data } = await supabase.auth.getUser();
     if (data.user) {
