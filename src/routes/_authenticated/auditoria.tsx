@@ -386,7 +386,7 @@ function AuditoriaPage() {
 
       {/* Detail Dialog */}
       <Dialog open={!!selectedLog} onOpenChange={(open) => !open && setSelectedLog(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Detalles del Registro de Auditoría</DialogTitle>
           </DialogHeader>

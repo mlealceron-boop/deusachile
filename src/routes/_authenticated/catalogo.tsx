@@ -605,7 +605,7 @@ function CatalogoPage() {
 
       {/* MODAL PRODUCTO */}
       <Dialog open={productoModalOpen} onOpenChange={setProductoModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editingProducto ? "Editar Producto" : "Nuevo Producto"}</DialogTitle>
           </DialogHeader>
