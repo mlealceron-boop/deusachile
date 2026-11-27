@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { adminExiste, bootstrapAdmin } from "@/lib/users.functions";
+import { recoveryRedirect } from "@/lib/password-recovery";
 
 function isSafeNext(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
@@ -18,9 +19,20 @@ function isSafeNext(value: unknown): value is string {
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>): { next?: string } =>
-    isSafeNext(s.next) ? { next: s.next } : {},
+  head: () => ({ meta: [
+    { title: "Acceso · DEUSA" },
+    { name: "description", content: "Inicia sesión o recupera el acceso al sistema comercial DEUSA." },
+    { property: "og:title", content: "Acceso · DEUSA" },
+    { property: "og:description", content: "Acceso seguro y recuperación de contraseña para DEUSA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  validateSearch: (s: Record<string, unknown>): { next?: string; recovery?: boolean } => ({
+    ...(isSafeNext(s.next) ? { next: s.next } : {}),
+    ...(s.recovery === true || s.recovery === "true" ? { recovery: true } : {}),
+  }),
   beforeLoad: async ({ search }) => {
+    if (search.recovery) return;
     const { data } = await supabase.auth.getUser();
     if (data.user) {
       if (search.next) throw redirect({ href: search.next });
@@ -32,7 +44,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const router = useRouter();
-  const { next } = Route.useSearch();
+  const { next, recovery } = Route.useSearch();
   const checkAdmin = useServerFn(adminExiste);
   const bootstrap = useServerFn(bootstrapAdmin);
 
@@ -42,6 +54,28 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
+  const [recovering, setRecovering] = useState(recovery === true);
+  const [recoverySent, setRecoverySent] = useState(false);
+  const [recoveryError, setRecoveryError] = useState("");
+
+  async function handleRecovery(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setRecoveryError("");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: recoveryRedirect(window.location.origin),
+      });
+      if (error) {
+        setRecoveryError(error.status === 429
+          ? "Espera unos minutos antes de solicitar otro enlace."
+          : "No se pudo enviar el enlace. Vuelve a intentarlo.");
+        return;
+      }
+      setRecoverySent(true);
+    } catch { setRecoveryError("No se pudo conectar. Vuelve a intentarlo."); }
+    finally { setLoading(false); }
+  }
 
   useEffect(() => {
     checkAdmin().then((r) => setHayAdmin(r.existe)).catch(() => setHayAdmin(true));
@@ -120,7 +154,20 @@ function AuthPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-4">
-          {hayAdmin === null ? (
+          {recovering ? (
+            <div className="space-y-4">
+              <h2 className="text-lg font-semibold">Recuperar contraseña</h2>
+              {recoverySent ? <p role="status" className="text-sm text-muted-foreground">Si el correo corresponde a una cuenta, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.</p> : (
+                <form onSubmit={handleRecovery} className="space-y-4">
+                  <div className="space-y-2"><Label htmlFor="recovery-email">Email</Label>
+                    <Input id="recovery-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  {recoveryError && <p role="alert" className="text-sm text-destructive">{recoveryError}</p>}
+                  <Button type="submit" className="w-full" disabled={loading}>{loading ? "Enviando…" : "Enviar enlace de recuperación"}</Button>
+                </form>
+              )}
+              <Button variant="ghost" className="w-full" disabled={loading} onClick={() => { setRecovering(false); setRecoverySent(false); setRecoveryError(""); }}>Volver a iniciar sesión</Button>
+            </div>
+          ) : hayAdmin === null ? (
             <div className="py-8 text-center text-sm text-muted-foreground animate-pulse">Cargando…</div>
           ) : hayAdmin ? (
             <div className="space-y-4">
@@ -157,6 +204,7 @@ function AuthPage() {
                   {loading ? "Ingresando…" : "Iniciar Sesión"}
                 </Button>
               </form>
+              <Button variant="link" className="w-full" disabled={loading} onClick={() => setRecovering(true)}>¿Olvidaste tu contraseña?</Button>
             </div>
           ) : (
             <Tabs defaultValue="setup">
