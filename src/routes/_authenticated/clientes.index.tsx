@@ -114,7 +114,7 @@ const CIUDADES_POR_REGION: Record<string, string[]> = {
 };
 
 // Comunas para ciudades que agrupan más de una comuna (principalmente conurbaciones).
-// Las ciudades no listadas se consideran ciudad = comuna (dropdown deshabilitado).
+// También se pueden escribir ciudades y comunas que no están en estas listas.
 const COMUNAS_POR_CIUDAD: Record<string, string[]> = {
   "Santiago": [
     "Santiago Centro", "Estación Central", "Independencia", "Recoleta", "Quinta Normal",
@@ -388,7 +388,7 @@ function ClientesPage() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="region">Región</Label>
                   <Select value={form.region} onValueChange={(v) => setForm({ ...form, region: v, ciudad: "", comuna: "" })}>
@@ -402,12 +402,13 @@ function ClientesPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ciudad">Ciudad</Label>
-                  <Select
+                  <SearchableSelect
+                    allowCustom
                     value={form.ciudad}
                     onValueChange={(v) => setForm({ ...form, ciudad: v, comuna: "" })}
                     disabled={!form.region}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="ciudad">
                       <SelectValue placeholder={form.region ? "Selecciona ciudad" : "Región primero"} />
                     </SelectTrigger>
                     <SelectContent>
@@ -415,32 +416,31 @@ function ClientesPage() {
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="comuna">Comuna</Label>
-                  <Select
+                  <SearchableSelect
+                    allowCustom
                     value={form.comuna}
                     onValueChange={(v) => setForm({ ...form, comuna: v })}
-                    disabled={!form.ciudad || !COMUNAS_POR_CIUDAD[form.ciudad]}
+                    disabled={!form.ciudad}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="comuna">
                       <SelectValue
                         placeholder={
                           !form.ciudad
                             ? "Ciudad primero"
-                            : COMUNAS_POR_CIUDAD[form.ciudad]
-                              ? "Selecciona comuna"
-                              : "No aplica"
+                            : "Selecciona o escribe comuna"
                         }
                       />
                     </SelectTrigger>
                     <SelectContent>
-                      {(COMUNAS_POR_CIUDAD[form.ciudad] ?? []).map((c) => (
+                      {(COMUNAS_POR_CIUDAD[form.ciudad] ?? [form.ciudad]).filter(Boolean).map((c) => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
               </div>
 

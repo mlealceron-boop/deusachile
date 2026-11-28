@@ -1,6 +1,7 @@
 # Security verification
 
 - Use SearchableSelect for entity-name selectors, retaining the existing Select option declarations and client-side scope so search never changes permissions or fetches additional records.
+- Enable custom text in SearchableSelect only for free-text geography fields; custom cities and communes are stored on the client record, not added to a shared geographic catalog.
 
 - Sales Excel exports use the already-filtered visible rows and the shared totals calculator, without additional database reads, to preserve screen/export consistency and access scope.
 

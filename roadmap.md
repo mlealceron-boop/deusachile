@@ -1,5 +1,9 @@
 # Selected security fixes
 
+# Ciudades y comunas
+- [x] Permitir seleccionar o escribir ciudades y comunas faltantes en Nuevo cliente.
+- [x] Verificar que los valores manuales se guarden y aparezcan en la ficha.
+
 # Búsqueda dinámica
 - [x] Agregar búsqueda al escribir en todos los selectores de nombres, conservando opciones y permisos.
 - [x] Verificar selección, ausencia de resultados y formularios en pantalla grande y móvil.
