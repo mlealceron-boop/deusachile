@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { formatChileDateTime } from "@/lib/dates";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -219,14 +220,14 @@ function ClienteDetalle() {
               {isAdmin && (
                 <div className="space-y-2">
                   <Label htmlFor="ejecutivo">Ejecutivo Asignado</Label>
-                  <Select value={cliente.ejecutivo_id} onValueChange={(v) => setCliente({ ...cliente, ejecutivo_id: v })}>
+                  <SearchableSelect value={cliente.ejecutivo_id} onValueChange={(v) => setCliente({ ...cliente, ejecutivo_id: v })}>
                     <SelectTrigger id="ejecutivo"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {ejecutivos.map((e) => (
                         <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
               )}
               <div className="space-y-2">

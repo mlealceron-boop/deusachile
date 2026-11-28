@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { inChileRange, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -478,7 +479,7 @@ function InventarioPage() {
                 <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
                   <div>
                     <Label className="text-xs text-muted-foreground">Filtrar por SKU</Label>
-                    <Select value={historialProdFilter} onValueChange={setHistorialProdFilter}>
+                    <SearchableSelect value={historialProdFilter} onValueChange={setHistorialProdFilter}>
                       <SelectTrigger className="h-9 text-xs mt-1">
                         <SelectValue />
                       </SelectTrigger>
@@ -488,7 +489,7 @@ function InventarioPage() {
                           <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </SearchableSelect>
                   </div>
 
                   <div>
@@ -613,7 +614,7 @@ function InventarioPage() {
           <form onSubmit={handleEntradaSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="ent-producto">Producto (SKU)</Label>
-              <Select
+              <SearchableSelect
                 value={entradaForm.producto_id}
                 onValueChange={(v) => setEntradaForm({ ...entradaForm, producto_id: v })}
               >
@@ -627,7 +628,7 @@ function InventarioPage() {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+              </SearchableSelect>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -703,7 +704,7 @@ function InventarioPage() {
           <form onSubmit={handleAjusteSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="aj-producto">Producto (SKU)</Label>
-              <Select
+              <SearchableSelect
                 value={ajusteForm.producto_id}
                 onValueChange={(v) => setAjusteForm({ ...ajusteForm, producto_id: v })}
               >
@@ -717,7 +718,7 @@ function InventarioPage() {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+              </SearchableSelect>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

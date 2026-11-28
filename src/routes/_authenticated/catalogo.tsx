@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -409,7 +410,7 @@ function CatalogoPage() {
                 />
               </div>
               <div className="w-full sm:w-52">
-                <Select value={filtroMarca} onValueChange={setFiltroMarca}>
+                <SearchableSelect value={filtroMarca} onValueChange={setFiltroMarca}>
                   <SelectTrigger>
                     <div className="flex items-center gap-2">
                       <Filter className="h-3.5 w-3.5 text-muted-foreground" />
@@ -422,7 +423,7 @@ function CatalogoPage() {
                       <SelectItem key={m.id} value={m.id}>{m.nombre}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
             </div>
             
@@ -621,7 +622,7 @@ function CatalogoPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="prod-marca">Marca</Label>
-                <Select
+                <SearchableSelect
                   value={productoForm.marca_id}
                   onValueChange={(v) => setProductoForm({ ...productoForm, marca_id: v })}
                 >
@@ -631,7 +632,7 @@ function CatalogoPage() {
                       <SelectItem key={m.id} value={m.id}>{m.nombre}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
 
               <div className="space-y-2">

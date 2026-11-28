@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { todayChile, calendarToISO, formatCalendarDate, inCalendarRange } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -619,7 +620,7 @@ function VentasPage() {
 
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-700">Cliente</Label>
-                  <Select value={filtroCliente} onValueChange={setFiltroCliente}>
+                  <SearchableSelect value={filtroCliente} onValueChange={setFiltroCliente}>
                     <SelectTrigger className="h-9">
                       <SelectValue />
                     </SelectTrigger>
@@ -631,7 +632,7 @@ function VentasPage() {
                         </SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
 
                 <div className="space-y-1">
@@ -651,7 +652,7 @@ function VentasPage() {
                 {isAdmin && (
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold text-slate-700">Ejecutivo</Label>
-                    <Select value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
+                    <SearchableSelect value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
                       <SelectTrigger className="h-9">
                         <SelectValue />
                       </SelectTrigger>
@@ -661,7 +662,7 @@ function VentasPage() {
                           <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </SearchableSelect>
                   </div>
                 )}
               </div>
@@ -924,7 +925,7 @@ function VentasPage() {
                   {isAdmin && (
                     <div className="space-y-2">
                       <Label htmlFor="ejecutivo">Ejecutivo de la Venta</Label>
-                      <Select
+                      <SearchableSelect
                         value={formCabecera.ejecutivo_id}
                         onValueChange={(v) => setFormCabecera({ ...formCabecera, ejecutivo_id: v })}
                       >
@@ -934,7 +935,7 @@ function VentasPage() {
                             <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                           ))}
                         </SelectContent>
-                      </Select>
+                      </SearchableSelect>
                     </div>
                   )}
 
@@ -1032,7 +1033,7 @@ function VentasPage() {
                       return (
                         <TableRow key={index} className="hover:bg-slate-50/10">
                           <TableCell>
-                            <Select
+                            <SearchableSelect
                               value={item.producto_id}
                               onValueChange={(v) => handleItemChange(index, "producto_id", v)}
                             >
@@ -1049,7 +1050,7 @@ function VentasPage() {
                                   );
                                 })}
                               </SelectContent>
-                            </Select>
+                            </SearchableSelect>
                             {(() => {
                               const stockDisp = inventario[item.producto_id]?.stock_actual ?? 0;
                               const stockMin = inventario[item.producto_id]?.stock_minimo ?? 0;

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { calendarToISO, calendarDate, formatCalendarDate, isCalendarOverdue } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -269,7 +270,7 @@ function TareasPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="cliente">Cliente Vinculado (Opcional)</Label>
-                  <Select value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
+                  <SearchableSelect value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
                     <SelectTrigger id="cliente"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="ninguno">Ningún cliente</SelectItem>
@@ -281,7 +282,7 @@ function TareasPage() {
                           </SelectItem>
                         ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="fecha_limite">Fecha Límite</Label>
@@ -293,14 +294,14 @@ function TareasPage() {
                 {isAdmin && (
                   <div className="space-y-2">
                     <Label htmlFor="ejecutivo">Ejecutivo Asignado</Label>
-                    <Select value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
+                    <SearchableSelect value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
                       <SelectTrigger id="ejecutivo"><SelectValue placeholder="Selecciona un ejecutivo" /></SelectTrigger>
                       <SelectContent>
                         {ejecutivos.map((e) => (
                           <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </SearchableSelect>
                   </div>
                 )}
                 <div className="space-y-2">
@@ -357,7 +358,7 @@ function TareasPage() {
 
             {isAdmin && (
               <div className="space-y-1">
-                <Select value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
+                <SearchableSelect value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
                   <SelectTrigger>
                     <div className="flex items-center gap-2">
                       <User className="h-3.5 w-3.5 text-muted-foreground" />
@@ -370,7 +371,7 @@ function TareasPage() {
                       <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
             )}
           </div>
@@ -481,7 +482,7 @@ function TareasPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-cliente">Cliente Vinculado</Label>
-                <Select value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
+                <SearchableSelect value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
                   <SelectTrigger id="edit-cliente"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ninguno">Ningún cliente</SelectItem>
@@ -491,7 +492,7 @@ function TareasPage() {
                         <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
                       ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-fecha_limite">Fecha Límite</Label>
@@ -503,14 +504,14 @@ function TareasPage() {
               {isAdmin && (
                 <div className="space-y-2">
                   <Label htmlFor="edit-ejecutivo">Ejecutivo Asignado</Label>
-                  <Select value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
+                  <SearchableSelect value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
                     <SelectTrigger id="edit-ejecutivo"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {ejecutivos.map((e) => (
                         <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
               )}
               <div className="space-y-2">

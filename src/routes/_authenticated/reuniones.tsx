@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { chileDateTimeToISO, inChileRange, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -251,7 +252,7 @@ function ReunionesPage() {
             <form onSubmit={handleAgendar} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="cliente">Cliente de Cartera</Label>
-                <Select value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
+                <SearchableSelect value={form.cliente_id} onValueChange={(v) => setForm({ ...form, cliente_id: v })}>
                   <SelectTrigger id="cliente"><SelectValue placeholder="Selecciona un cliente" /></SelectTrigger>
                   <SelectContent>
                     {clientes
@@ -262,7 +263,7 @@ function ReunionesPage() {
                         </SelectItem>
                       ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -273,14 +274,14 @@ function ReunionesPage() {
                 {isAdmin && (
                   <div className="space-y-2">
                     <Label htmlFor="ejecutivo">Ejecutivo Asignado</Label>
-                    <Select value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
+                    <SearchableSelect value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
                       <SelectTrigger id="ejecutivo"><SelectValue placeholder="Selecciona un ejecutivo" /></SelectTrigger>
                       <SelectContent>
                         {ejecutivos.map((e) => (
                           <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </SearchableSelect>
                   </div>
                 )}
               </div>
@@ -346,7 +347,7 @@ function ReunionesPage() {
 
             {isAdmin && (
               <div className="space-y-1">
-                <Select value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
+                <SearchableSelect value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
                   <SelectTrigger className="h-9 text-xs">
                     <SelectValue placeholder="Ejecutivo" />
                   </SelectTrigger>
@@ -356,7 +357,7 @@ function ReunionesPage() {
                       <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { chileDayStart, chileDayAfter, formatChileDateTime } from "@/lib/dates";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -235,7 +236,7 @@ function AuditoriaPage() {
             {/* User Select */}
             <div className="space-y-1">
               <Label className="text-xs font-semibold">Usuario / Ejecutor</Label>
-              <Select value={selectedUsuario} onValueChange={setSelectedUsuario}>
+              <SearchableSelect value={selectedUsuario} onValueChange={setSelectedUsuario}>
                 <SelectTrigger>
                   <SelectValue placeholder="Todos" />
                 </SelectTrigger>
@@ -247,7 +248,7 @@ function AuditoriaPage() {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+              </SearchableSelect>
             </div>
 
             {/* Date Start */}

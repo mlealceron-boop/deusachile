@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -462,14 +463,14 @@ function ClientesPage() {
               {isAdmin && (
                 <div className="space-y-2">
                   <Label htmlFor="ejecutivo">Ejecutivo Asignado</Label>
-                  <Select value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
+                  <SearchableSelect value={form.ejecutivo_id} onValueChange={(v) => setForm({ ...form, ejecutivo_id: v })}>
                     <SelectTrigger><SelectValue placeholder="Selecciona un ejecutivo" /></SelectTrigger>
                     <SelectContent>
                       {ejecutivos.map((e) => (
                         <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </SearchableSelect>
                 </div>
               )}
               <DialogFooter className="pt-2">
@@ -515,7 +516,7 @@ function ClientesPage() {
 
             {isAdmin && (
               <div className="space-y-1">
-                <Select value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
+                <SearchableSelect value={filtroEjecutivo} onValueChange={setFiltroEjecutivo}>
                   <SelectTrigger className="w-full">
                     <div className="flex items-center gap-2">
                       <Users className="h-3.5 w-3.5 text-muted-foreground" />
@@ -528,7 +529,7 @@ function ClientesPage() {
                       <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
+                </SearchableSelect>
               </div>
             )}
           </div>

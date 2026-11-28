@@ -1,5 +1,9 @@
 # Selected security fixes
 
+# Búsqueda dinámica
+- [x] Agregar búsqueda al escribir en todos los selectores de nombres, conservando opciones y permisos.
+- [x] Verificar selección, ausencia de resultados y formularios en pantalla grande y móvil.
+
 # Excel de ventas
 - [x] Exportar las filas visibles, totales y filtros a Excel y verificar las descargas con y sin filtros.
 
