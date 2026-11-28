@@ -1,5 +1,8 @@
 # Selected security fixes
 
+# Excel de ventas
+- [x] Exportar las filas visibles, totales y filtros a Excel y verificar las descargas con y sin filtros.
+
 # Date consistency
 - [x] Correct calendar dates in sales, tasks, agent task creation and Excel imports without modifying historical records.
 - [x] Align reporting periods and timestamp displays/filters with Chile time.

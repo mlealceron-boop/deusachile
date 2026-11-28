@@ -19,7 +19,8 @@ import {
   X,
   Check,
   ChevronsUpDown,
-  UserPlus
+  UserPlus,
+  Download
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatCLP, parseProductoNombre, obtenerPrecioPorVolumen } from "@/lib/products";
 import { parseCantidadInput, parsePrecioInput } from "@/lib/venta-cantidad";
 import { calcularTotalesVentas } from "@/lib/venta-totales";
+import { generarExcelVentas, descargarExcelVentas } from "@/lib/ventas-excel";
 import { BulkUploadDialog } from "@/components/BulkUploadDialog";
 import { descargarPlantillaVentas, importarVentas } from "@/lib/bulk-upload";
 
@@ -536,6 +538,26 @@ function VentasPage() {
     { valor: "muestras", etiqueta: "Solo muestras" },
   ];
 
+  const excelVisible = useMemo(() => {
+    if (loading || view !== "list") return null;
+    const filtros = [
+      { etiqueta: "Desde", valor: filtroFechaDesde ? formatCalendarDate(filtroFechaDesde) : "Sin límite" },
+      { etiqueta: "Hasta", valor: filtroFechaHasta ? formatCalendarDate(filtroFechaHasta) : "Sin límite" },
+      { etiqueta: "Cliente", valor: filtroCliente === "todos" ? "Todos" : clientes.find((cliente) => cliente.id === filtroCliente)?.nombre ?? "—" },
+      { etiqueta: "Tipo", valor: filtroTipo === "todas" ? "Ventas y muestras" : filtroTipo === "muestras" ? "Solo muestras" : "Solo ventas" },
+      ...(isAdmin ? [{ etiqueta: "Ejecutivo", valor: filtroEjecutivo === "todos" ? "Todos" : ejecutivos.find((ejecutivo) => ejecutivo.id === filtroEjecutivo)?.nombre ?? "—" }] : []),
+    ];
+    return new Blob([generarExcelVentas(ventasFiltradas, isAdmin, filtros)], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+  }, [loading, view, ventasFiltradas, isAdmin, filtroFechaDesde, filtroFechaHasta, filtroCliente, filtroTipo, filtroEjecutivo, clientes, ejecutivos]);
+
+  function exportarExcel() {
+    if (!excelVisible) return;
+    void descargarExcelVentas(excelVisible, `ventas_${todayChile()}${hayFiltrosActivos ? "_filtradas" : "_todas"}.xlsx`)
+      .catch(() => toast.error("No se pudo descargar el Excel. Inténtalo nuevamente."));
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {/* VISTA LISTADO DE VENTAS */}
@@ -721,8 +743,11 @@ function VentasPage() {
 
           {/* Sales List Table */}
           <Card className="border border-border shadow-sm">
-            <CardHeader className="bg-slate-50/50">
+            <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-3 bg-slate-50/50">
               <CardTitle className="text-base text-primary">Historial de Ventas ({ventasFiltradas.length})</CardTitle>
+              <Button type="button" variant="outline" size="sm" onClick={exportarExcel} disabled={!excelVisible}>
+                <Download className="mr-2 h-4 w-4" /> Descargar Excel
+              </Button>
             </CardHeader>
             <CardContent className="p-0">
               {loading ? (
