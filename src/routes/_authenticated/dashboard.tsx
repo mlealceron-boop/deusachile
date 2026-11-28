@@ -401,15 +401,25 @@ function DashboardPage() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div>
+                <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div>
               ) : chartEjecutivos.length === 0 ? (
-                <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">Sin datos en este período.</div>
+                <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Sin datos en este período.</div>
               ) : (
-                <div className="h-[220px]">
+                <div className="h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartEjecutivos}>
+                    <BarChart data={chartEjecutivos} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" fontSize={11} stroke="#888" tickLine={false} />
+                      <XAxis
+                        dataKey="name"
+                        fontSize={11}
+                        stroke="#888"
+                        tickLine={false}
+                        interval={0}
+                        angle={-90}
+                        textAnchor="end"
+                        height={110}
+                        tickMargin={8}
+                      />
                       <YAxis fontSize={10} stroke="#888" tickFormatter={(v) => `$${v / 1000}k`} tickLine={false} />
                       <Tooltip formatter={(v) => formatCLP(Number(v))} />
                       <Bar dataKey="ventas" fill="#1e3a5f" radius={[4, 4, 0, 0]} />
@@ -429,15 +439,25 @@ function DashboardPage() {
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div>
+              <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Cargando gráfico...</div>
             ) : chartMarcas.length === 0 ? (
-              <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">Sin datos en este período.</div>
+              <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">Sin datos en este período.</div>
             ) : (
-              <div className="h-[220px]">
+              <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartMarcas}>
+                  <BarChart data={chartMarcas} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" fontSize={11} stroke="#888" tickLine={false} />
+                    <XAxis
+                      dataKey="name"
+                      fontSize={11}
+                      stroke="#888"
+                      tickLine={false}
+                      interval={0}
+                      angle={-90}
+                      textAnchor="end"
+                      height={110}
+                      tickMargin={8}
+                    />
                     <YAxis fontSize={10} stroke="#888" tickFormatter={(v) => `$${v / 1000}k`} tickLine={false} />
                     <Tooltip formatter={(v) => formatCLP(Number(v))} />
                     <Bar dataKey="ventas" fill="#c9a84c" radius={[4, 4, 0, 0]} />
